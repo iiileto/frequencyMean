@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Galactic Cargo: Mean Estimator</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --accent: #38bdf8;
+            --success: #22c55e;
+            --error: #ef4444;
+            --text: #f1f5f9;
+            --highlight: #fde047;
+            --exam-paper: #ffffff;
+            --exam-text: #1a1a1a;
+        }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            width: 100%;
+            max-width: 850px;
+            background: var(--card);
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            border: 1px solid #334155;
+        }
+        h1 { color: var(--accent); margin-bottom: 0.5rem; text-align: center; }
+        
+        /* Mode Switcher */
+        .mode-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .tab {
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            background: #334155;
+            border: 1px solid var(--accent);
+            color: white;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+        .tab.active {
+            background: var(--accent);
+            color: var(--bg);
+        }
+
+        /* Common Styles */
+        .math-sym {
+            font-family: "Times New Roman", serif;
+            font-style: italic;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+        .btn {
+            background: var(--accent);
+            color: #0f172a;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .fraction {
+            display: inline-flex;
+            flex-direction: column;
+            vertical-align: middle;
+            text-align: center;
+            margin: 0 10px;
+        }
+        .numerator { border-bottom: 2px solid currentColor; padding: 0 5px; }
+
+        /* Exam Style (Phase 3) */
+        #exam-phase {
+            background: var(--exam-paper);
+            color: var(--exam-text);
+            padding: 40px;
+            border-radius: 4px;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
+            font-family: "Arial", sans-serif;
+            display: none;
+        }
+        .exam-header { border-bottom: 2px solid #000; margin-bottom: 20px; padding-bottom: 10px; display: flex; justify-content: space-between; font-weight: bold; }
+        .exam-table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+        .exam-table th, .exam-table td { border: 1px solid #000; padding: 8px; text-align: center; }
+        .exam-input { border: none; border-bottom: 1px dashed #000; width: 100px; font-size: 1.1rem; text-align: center; background: transparent; }
+        .exam-input:focus { outline: none; background: #fffde7; }
+        .marks { float: right; font-style: italic; font-weight: bold; margin-top: 10px; }
+        .hint-box { background: #e3f2fd; padding: 15px; border-radius: 8px; margin: 15px 0; display: none; color: #0d47a1; border-left: 5px solid #2196f3; }
+
+        /* Game UI (Phase 2) */
+        #drill-phase table { width: 100%; border-collapse: collapse; margin-bottom: 2rem; }
+        #drill-phase th { background: #334155; padding: 12px; color: var(--accent); }
+        #drill-phase td { padding: 10px; border-bottom: 1px solid #334155; text-align: center; }
+        #drill-phase input { width: 75px; padding: 8px; border-radius: 4px; border: 1px solid #475569; background: #0f172a; color: white; text-align: center; }
+        input.correct { border: 2px solid var(--success) !important; background: #064e3b !important; color: white !important; }
+        input.wrong { border: 2px solid var(--error) !important; background: #450a0a !important; color: white !important; }
+
+        #teaching-phase { background: #0f172a; padding: 20px; border-radius: 12px; border-left: 6px solid var(--accent); margin-bottom: 20px; }
+        .step-box { display: none; animation: fadeIn 0.5s ease; }
+        .step-box.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🚀 Galactic Cargo Center</h1>
+    
+    <div class="mode-tabs">
+        <div class="tab active" id="tab-teaching" onclick="switchMode('teaching')">1. Learning Phase</div>
+        <div class="tab" id="tab-drill" onclick="switchMode('drill')">2. Mission Mode</div>
+        <div class="tab" id="tab-exam" onclick="switchMode('exam')">3. Exam Challenge</div>
+    </div>
+
+    <!-- PHASE 1: TEACHING -->
+    <div id="teaching-phase">
+        <div id="step1" class="step-box active">
+            <h3>Step 1: The Mystery of Grouped Data</h3>
+            <p>On this ship, we know 10 crates weigh between <span style="color:var(--highlight); font-weight:bold;">0kg and 10kg</span>. But we don't know the exact weight of each one!</p>
+            <p>To be fair, we use a <strong>"Best Guess"</strong>. We assume they all weigh the <strong>Midpoint</strong>.</p>
+            <button class="btn" onclick="nextStep(2)">How do I find the Midpoint? →</button>
+        </div>
+
+        <div id="step2" class="step-box">
+            <h3>Step 2: Finding the Midpoint (<span class="math-sym">x</span>)</h3>
+            <p>Add the start and end of the group, then divide by 2.</p>
+            <p style="font-size: 1.2rem; background: #334155; padding: 10px; border-radius: 8px; text-align: center;">
+                (0 + 10) ÷ 2 = <span style="color:var(--highlight); font-weight:bold;">5</span>
+            </p>
+            <p>Try it: What is the midpoint of 10 to 20?</p>
+            <input type="number" id="teach-mid-input" style="width:100px; padding:10px; background:#0f172a; color:white; border:1px solid var(--accent);">
+            <button class="btn" onclick="checkTeachMid()">Check</button>
+        </div>
+
+        <div id="step3" class="step-box">
+            <h3>Step 3: Totaling the Group (<span class="math-sym">f × x</span>)</h3>
+            <p>If we have <span style="color:var(--highlight); font-weight:bold;">10 crates</span> (Frequency) and each one weighs roughly <span style="color:var(--highlight); font-weight:bold;">5kg</span> (Midpoint)...</p>
+            <p>The total weight for that group is: <br><strong>10 × 5 = 50kg</strong>.</p>
+            <button class="btn" onclick="nextStep(4)">The Final Calculation →</button>
+        </div>
+
+        <div id="step4" class="step-box">
+            <h3>Step 4: The Grand Mean (<span class="math-sym">x̄</span>)</h3>
+            <p>Once you have the <strong>Total of all groups</strong>, you share that weight back out across every single crate.</p>
+            <div style="background:#0f172a; padding:20px; border-radius:10px; margin:10px 0; text-align:center;">
+                <span>Mean = </span>
+                <div class="fraction">
+                    <div class="numerator">Total of all (f × x)</div>
+                    <div>Total number of crates (f)</div>
+                </div>
+            </div>
+            <p>Ready to try a real mission? Click <strong>Mission Mode</strong> at the top!</p>
+        </div>
+    </div>
+
+    <!-- PHASE 2: DRILL -->
+    <div id="drill-phase" style="display: none;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Weight Group (kg)</th>
+                    <th>Freq (<span class="math-sym">f</span>)</th>
+                    <th>Midpoint (<span class="math-sym">x</span>)</th>
+                    <th><span class="math-sym">f × x</span></th>
+                </tr>
+            </thead>
+            <tbody id="table-body"></tbody>
+            <tfoot>
+                <tr style="background: #334155;">
+                    <td><strong>TOTALS (Σ)</strong></td>
+                    <td id="total-f" style="font-weight: bold; color: var(--accent);">0</td>
+                    <td>—</td>
+                    <td><input type="number" id="total-fx" placeholder="Σ fx"></td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <div style="display:flex; justify-content:center; align-items:center; gap:15px; background:#0f172a; padding:20px; border-radius:10px; border:1px dashed var(--accent);">
+            <span>Estimated Mean (<span class="math-sym">x̄</span>) = </span>
+            <input type="number" id="final-mean" step="0.01" style="width: 110px; background:#1e293b; color:white; border:1px solid #475569; padding:8px;" placeholder="Final x̄">
+        </div>
+        <div class="feedback" id="msg"></div>
+        <div style="display: flex; justify-content: space-between; margin-top: 2rem;">
+            <button class="btn" style="background: #64748b; color: white;" onclick="generateProblem()">New Mission</button>
+            <button class="btn" onclick="checkAnswers()">Verify System</button>
+        </div>
+    </div>
+
+    <!-- PHASE 3: EXAM CHALLENGE -->
+    <div id="exam-phase">
+        <div class="exam-header">
+            <span>MATHEMATICS PAPER 2 (EXTENDED)</span>
+            <span>[4 MARKS]</span>
+        </div>
+        <p><strong>Question 15</strong></p>
+        <p>The table shows the time, <span class="math-sym">t</span> minutes, taken by 40 students to complete a logic puzzle.</p>
+        
+        <table class="exam-table">
+            <tr>
+                <th>Time (<span class="math-sym">t</span> mins)</th>
+                <td>0 < <span class="math-sym">t</span> ≤ 10</td>
+                <td>10 < <span class="math-sym">t</span> ≤ 20</td>
+                <td>20 < <span class="math-sym">t</span> ≤ 30</td>
+                <td>30 < <span class="math-sym">t</span> ≤ 40</td>
+            </tr>
+            <tr>
+                <th>Frequency</th>
+                <td>5</td>
+                <td>12</td>
+                <td>18</td>
+                <td>5</td>
+            </tr>
+        </table>
+
+        <p>Calculate an estimate for the mean time taken to complete the puzzle.</p>
+        
+        <div style="margin: 30px 0;">
+            <p>Working space:</p>
+            <div style="border: 1px solid #ccc; height: 100px; padding: 10px; color: #999; font-style: italic;">
+                (Use this area for your multiplications)
+            </div>
+        </div>
+
+        <div style="text-align: right;">
+            Answer: <input type="number" id="exam-answer" class="exam-input"> minutes
+            <div class="marks">[4]</div>
+        </div>
+
+        <button class="btn" style="margin-top: 20px; background: #eee; color: #333; border: 1px solid #999;" onclick="toggleHint()">Toggle Scaffolding Hint</button>
+        <div id="exam-hint" class="hint-box">
+            <strong>Hint:</strong> Create a mental or scratch-pad table. <br>
+            1. Find the midpoints: 5, 15, 25, 35. <br>
+            2. Multiply by frequencies: (5×5), (12×15)... <br>
+            3. Add them up and divide by the total number of students (40).
+        </div>
+
+        <div style="margin-top: 20px;">
+            <button class="btn" onclick="checkExamAnswer()">Submit Final Answer</button>
+        </div>
+        <div id="exam-feedback" style="margin-top: 15px; font-weight: bold;"></div>
+    </div>
+</div>
+
+<script>
+    function switchMode(mode) {
+        const modes = ['teaching', 'drill', 'exam'];
+        modes.forEach(m => {
+            const tab = document.getElementById('tab-' + m);
+            const phase = document.getElementById(m + '-phase');
+            if (tab) tab.classList.remove('active');
+            if (phase) phase.style.display = 'none';
+        });
+
+        const activeTab = document.getElementById('tab-' + mode);
+        const activePhase = document.getElementById(mode + '-phase');
+        if (activeTab) activeTab.classList.add('active');
+        if (activePhase) activePhase.style.display = 'block';
+
+        if(mode === 'drill') generateProblem();
+    }
+
+    function nextStep(step) {
+        document.querySelectorAll('.step-box').forEach(s => s.classList.remove('active'));
+        const stepEl = document.getElementById('step' + step);
+        if (stepEl) stepEl.classList.add('active');
+    }
+
+    function checkTeachMid() {
+        if(document.getElementById('teach-mid-input').value == 15) {
+            alert("Correct! (10 + 20) ÷ 2 = 15.");
+            nextStep(3);
+        } else {
+            alert("Try again. What is exactly halfway between 10 and 20?");
+        }
+    }
+
+    // DRILL LOGIC
+    let problem = [];
+    let sumF = 0, sumFX = 0;
+
+    function generateProblem() {
+        const body = document.getElementById('table-body');
+        if (!body) return;
+        body.innerHTML = '';
+        problem = []; sumF = 0; sumFX = 0;
+        const startValues = [0, 10, 20, 30];
+        
+        startValues.forEach((start, i) => {
+            const end = start + 10;
+            const f = Math.floor(Math.random() * 8) + 3;
+            const x = (start + end) / 2;
+            const fx = f * x;
+            problem.push({ f, x, fx });
+            sumF += f; sumFX += fx;
+            const row = document.createElement('tr');
+            row.innerHTML = `<td>${start} < t ≤ ${end}</td><td>${f}</td><td><input type="number" class="user-x"></td><td><input type="number" class="user-fx"></td>`;
+            body.appendChild(row);
+        });
+        document.getElementById('total-f').innerText = sumF;
+        document.getElementById('msg').innerText = "";
+        document.querySelectorAll('#drill-phase input').forEach(i => { i.className = ''; i.value = ''; });
+    }
+
+    function checkAnswers() {
+        const userXs = document.querySelectorAll('.user-x');
+        const userFXs = document.querySelectorAll('.user-fx');
+        const userTotalFX = document.getElementById('total-fx');
+        const userMean = document.getElementById('final-mean');
+        let allCorrect = true;
+
+        userXs.forEach((el, i) => {
+            if (parseFloat(el.value) === problem[i].x) el.className = 'correct';
+            else { el.className = 'wrong'; allCorrect = false; }
+        });
+        userFXs.forEach((el, i) => {
+            if (parseFloat(el.value) === problem[i].fx) el.className = 'correct';
+            else { el.className = 'wrong'; allCorrect = false; }
+        });
+        if (parseFloat(userTotalFX.value) === sumFX) userTotalFX.className = 'correct';
+        else { userTotalFX.className = 'wrong'; allCorrect = false; }
+
+        const actualMean = sumFX / sumF;
+        if (Math.abs(parseFloat(userMean.value) - actualMean) < 0.1) userMean.className = 'correct';
+        else { userMean.className = 'wrong'; allCorrect = false; }
+
+        const msg = document.getElementById('msg');
+        msg.innerText = allCorrect ? "🌟 CALIBRATION SUCCESSFUL!" : "❌ ERRORS DETECTED.";
+        msg.style.color = allCorrect ? "var(--success)" : "var(--error)";
+    }
+
+    // EXAM LOGIC
+    function toggleHint() {
+        const hint = document.getElementById('exam-hint');
+        if (hint) hint.style.display = hint.style.display === 'block' ? 'none' : 'block';
+    }
+
+    function checkExamAnswer() {
+        const ans = parseFloat(document.getElementById('exam-answer').value);
+        const feedback = document.getElementById('exam-feedback');
+        if (!feedback) return;
+        
+        const correctValue = 20.75;
+
+        if (ans === correctValue) {
+            feedback.innerHTML = "✅ Correct! 20.75 minutes. You've mastered the Cambridge format!";
+            feedback.style.color = "green";
+        } else if (Math.abs(ans - correctValue) < 1) {
+            feedback.innerHTML = "⚠️ Very close! Check your division or your mid-step additions.";
+            feedback.style.color = "orange";
+        } else {
+            feedback.innerHTML = "❌ Not quite. Use the 'Toggle Scaffolding Hint' to see the steps.";
+            feedback.style.color = "red";
+        }
+    }
+</script>
+</body>
+</html>
